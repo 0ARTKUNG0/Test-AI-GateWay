@@ -1,0 +1,189 @@
+{
+  "info": {
+    "name": "Grammar-Fixer API",
+    "description": "Collection for testing the Grammar-Fixer API powered by Google Gemini",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8787",
+      "type": "string",
+      "description": "Local server URL"
+    },
+    {
+      "key": "cloudflaredUrl",
+      "value": "https://systematic-mall-accommodate-rna.trycloudflare.com",
+      "type": "string",
+      "description": "Public Cloudflare Tunnel URL - use this instead of baseUrl for remote access"
+    },
+    {
+      "key": "apiKey",
+      "value": "",
+      "type": "string",
+      "description": "Optional: Set this if API_KEY is configured in .env"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "health"]
+        },
+        "description": "Check API health and see which Gemini model is configured"
+      },
+      "response": []
+    },
+    {
+      "name": "Grammar Check - Thai Sample",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "x-api-key",
+            "value": "{{apiKey}}",
+            "type": "text",
+            "disabled": true,
+            "description": "Enable this if API_KEY is set in your .env"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"ผมกำลังไปธนาคารเมื่อวานนี้เพื่อถอนตัง\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/grammar/check",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "grammar", "check"]
+        },
+        "description": "Check grammar for Thai text with common issues"
+      },
+      "response": []
+    },
+    {
+      "name": "Grammar Check - English Sample",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "x-api-key",
+            "value": "{{apiKey}}",
+            "type": "text",
+            "disabled": true,
+            "description": "Enable this if API_KEY is set in your .env"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"She dont like going to they house because its to far.\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/grammar/check",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "grammar", "check"]
+        },
+        "description": "Check grammar for English text with multiple errors"
+      },
+      "response": []
+    },
+    {
+      "name": "Grammar Check - Empty Text (Error)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "x-api-key",
+            "value": "{{apiKey}}",
+            "type": "text",
+            "disabled": true
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/grammar/check",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "grammar", "check"]
+        },
+        "description": "Test validation error for empty text (should return 400)"
+      },
+      "response": []
+    },
+    {
+      "name": "Grammar Check - No Auth (Error)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Test text\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/grammar/check",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "grammar", "check"]
+        },
+        "description": "Test unauthorized error (should return 401 if API_KEY is set in .env)"
+      },
+      "response": []
+    },
+    {
+      "name": "Grammar Check - Thai Paragraph",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          },
+          {
+            "key": "x-api-key",
+            "value": "{{apiKey}}",
+            "type": "text",
+            "disabled": true
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"วันนี้อากาศดีมากๆ ผมไปเที่ยวทะเลกับเพื่อนๆ พวกเราสนุกสนานและกินอาหารทะเลอร่อยๆ แต่วาฉันลืมกระเป๋าไว้ที่โรงแรมจึงต้องรีบกลับไปเอา\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/grammar/check",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "grammar", "check"]
+        },
+        "description": "Check a longer Thai paragraph with mixed pronoun usage"
+      },
+      "response": []
+    }
+  ]
+}

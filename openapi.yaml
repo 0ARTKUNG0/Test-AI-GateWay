@@ -1,0 +1,271 @@
+openapi: 3.0.3
+info:
+  title: Grammar-Fixer API
+  description: |
+    Production-ready REST API for grammar checking using Google Gemini AI.
+    Detects spelling, grammar, and wording issues with precise character-level positioning.
+  version: 1.0.0
+  contact:
+    name: API Support
+  license:
+    name: MIT
+
+servers:
+  - url: http://localhost:8787
+    description: Local development server
+  - url: https://api.example.com
+    description: Production server (update as needed)
+
+tags:
+  - name: Health
+    description: Service health monitoring
+  - name: Grammar
+    description: Grammar checking operations
+
+paths:
+  /api/health:
+    get:
+      tags:
+        - Health
+      summary: Health check
+      description: Returns API health status and configuration info
+      operationId: healthCheck
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - provider
+                  - model
+                properties:
+                  ok:
+                    type: boolean
+                    example: true
+                  provider:
+                    type: string
+                    example: gemini
+                  model:
+                    type: string
+                    example: gemini-2.5-pro
+
+  /api/grammar/check:
+    post:
+      tags:
+        - Grammar
+      summary: Check grammar
+      description: |
+        Analyzes input text for grammar, spelling, and wording issues.
+        Returns structured issues with character positions and a rewritten version.
+      operationId: checkGrammar
+      parameters:
+        - name: x-api-key
+          in: header
+          description: API key (required if API_KEY is configured in server)
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - text
+              properties:
+                text:
+                  type: string
+                  description: Text to check (Thai, English, or other languages)
+                  minLength: 1
+                  maxLength: 8000
+                  example: ผมกำลังไปธนาคารเมื่อวานนี้เพื่อถอนตัง
+            examples:
+              thai:
+                summary: Thai text sample
+                value:
+                  text: ผมกำลังไปธนาคารเมื่อวานนี้เพื่อถอนตัง
+              english:
+                summary: English text sample
+                value:
+                  text: She dont like going to they house because its to far.
+      responses:
+        "200":
+          description: Grammar check completed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - model
+                  - language
+                  - issues
+                  - rewritten
+                properties:
+                  model:
+                    type: string
+                    description: AI model used
+                    example: gemini-2.5-pro
+                  language:
+                    type: string
+                    description: Detected language code
+                    example: th
+                    enum: [th, en, other]
+                  issues:
+                    type: array
+                    description: List of detected issues
+                    items:
+                      type: object
+                      required:
+                        - span
+                        - start
+                        - end
+                        - type
+                        - suggestions
+                      properties:
+                        span:
+                          type: string
+                          description: Problematic word/phrase from original text
+                          example: กำลังไป
+                        start:
+                          type: integer
+                          description: 0-based start index in original text
+                          example: 3
+                        end:
+                          type: integer
+                          description: 0-based end index (exclusive) in original text
+                          example: 10
+                        type:
+                          type: string
+                          description: Issue category
+                          enum: [spelling, grammar, wording]
+                          example: grammar
+                        suggestions:
+                          type: array
+                          description: Suggested corrections
+                          items:
+                            type: string
+                          example: ["ไป"]
+                  rewritten:
+                    type: string
+                    description: Fully corrected version of input text
+                    example: เมื่อวานนี้ผมไปธนาคารเพื่อถอนเงิน
+              examples:
+                thaiResponse:
+                  summary: Thai grammar check result
+                  value:
+                    model: gemini-2.5-pro
+                    language: th
+                    issues:
+                      - span: กำลังไป
+                        start: 3
+                        end: 10
+                        type: grammar
+                        suggestions: ["ไป"]
+                      - span: ตัง
+                        start: 37
+                        end: 40
+                        type: wording
+                        suggestions: ["เงิน"]
+                    rewritten: เมื่อวานนี้ผมไปธนาคารเพื่อถอนเงิน
+
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              examples:
+                emptyText:
+                  summary: Empty text error
+                  value:
+                    error: validation_error
+                    details:
+                      text:
+                        _errors:
+                          - Text cannot be empty
+
+        "401":
+          description: Unauthorized - missing or invalid API key
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              examples:
+                unauthorized:
+                  summary: Missing API key
+                  value:
+                    error: unauthorized
+
+        "429":
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                  - retry_after_sec
+                properties:
+                  error:
+                    type: string
+                    example: rate_limited
+                  retry_after_sec:
+                    type: integer
+                    description: Seconds to wait before retrying
+                    example: 60
+
+        "502":
+          description: AI backend service error
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - error
+                  - message
+                properties:
+                  error:
+                    type: string
+                    example: ai_backend_failed
+                  message:
+                    type: string
+                    example: Gemini API error (403)
+
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          description: Error code/message
+
+    ValidationError:
+      type: object
+      required:
+        - error
+        - details
+      properties:
+        error:
+          type: string
+          example: validation_error
+        details:
+          type: object
+          description: Validation error details (varies by issue)
+
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: x-api-key
+      description: Optional API key authentication (configured via API_KEY env var)
+
+security:
+  - ApiKeyAuth: []
+  - {}
